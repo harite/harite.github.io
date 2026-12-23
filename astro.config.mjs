@@ -33,7 +33,8 @@ export default defineConfig({
             { label: 'BeyondProd 云原生架构 (3D)', slug: 'google-security/beyondprod' },
             { label: 'ALTS 与后量子传输加密 (3D)', slug: 'google-security/alts' },
             { label: 'BAB 与 SLSA 供应链安全 (3D)', slug: 'google-security/supply-chain-bab' },
-            { label: '静态加密层级、WSR 与机密计算 (3D)', slug: 'google-security/core-technologies' },
+            { label: '静态数据四级信封加密 (3D)', slug: 'google-security/core-technologies' },
+            { label: 'WSR、NoPe 与机密计算 (3D)', slug: 'google-security/runtime-confidential' },
           ],
         },
         {

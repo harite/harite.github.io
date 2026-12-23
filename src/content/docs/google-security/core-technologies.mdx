@@ -77,6 +77,8 @@ import EnvelopeEncryption3DDemo from '../../../components/demos/EnvelopeEncrypti
 
 ## 4. 生产工作负载隔离：WSR、gVisor 与机密计算
 
+> 想要体验 **WSR 四环调度、AMD SEV-SNP / Intel TDX 远程证明（RATS）、Hypervisor 内存抓取防御与 gVisor 内核逃逸阻断的 3D 交互演示**，请前往独立专题：[WSR、NoPe 与机密计算 (3D)](/google-security/runtime-confidential/)。
+
 根据 [How Google protects its production services](https://docs.cloud.google.com/docs/security/production-services-protection)，Google 不仅依赖容器边界，还通过调度层与硬件层协同防范内核漏洞提权与 CPU 侧信道攻击：
 
 * **gVisor 用户态应用内核**：为容器提供独立的用户态内核，拦截绝大多数系统调用，大幅缩小宿主机 Linux 内核的直接受攻击面。

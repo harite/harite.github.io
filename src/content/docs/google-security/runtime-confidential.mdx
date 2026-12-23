@@ -1,0 +1,82 @@
+---
+title: WSR、NoPe 与机密计算（运行时隔离）
+description: 基于 Google Cloud 官方文档，深入解析工作负载安全环（WSR）、gVisor、Zero Touch Prod（NoPe）与 AMD SEV-SNP / Intel TDX 机密计算及 3D 演示
+---
+
+import ConfidentialWsr3DDemo from '../../../components/demos/ConfidentialWsr3DDemo'
+
+前面几篇解决了「人如何安全接入（BeyondCorp）」「代码如何可信上线（BAB/SLSA）」「传输与落盘如何加密（ALTS / DEK-KEK）」。然而，在多租户云基础设施的**运行时（Runtime）**阶段，仍面临三类硬核威胁：
+1. **同机内核提权与侧信道攻击**：高风险容器与核心身份/密钥服务混布在同一物理机上；
+2. **特权运维人因风险**：工程师直接登录生产机器执行高危操作或账号失陷；
+3. **使用中数据（Data in Use）暴露**：传统静态加密与传输加密在数据进入内存计算时必须解密，如何防范宿主机 Hypervisor 层窥探甚至保护推理期的 AI 模型权重？
+
+Google 分别用 **WSR + gVisor**、**NoPe（Zero Touch Prod）** 以及 **Confidential Computing（机密计算）** 构建了三道互补的运行时防线。
+
+---
+
+## 3D 动态交互演示：WSR 分环调度、gVisor 与机密计算 TEE
+
+点击切换下方四种场景，观察 WSR 四环物理机池如何兼顾强隔离与高利用率、Confidential GKE 如何通过 IETF RATS 远程证明解锁 KMS 密钥，以及失陷 Hypervisor 内存抓取与容器提权横跳如何被拦截：
+
+<ConfidentialWsr3DDemo client:only="react" />
+
+---
+
+## 1. WSR（Workload Security Rings）与 gVisor：安全与效率的工程平衡
+
+根据 [How Google protects its production services](https://docs.cloud.google.com/docs/security/production-services-protection)，单靠 BAB 无法防御处理不可信输入的业务漏洞，而把所有容器无差别塞进重型沙箱又会带来两位数的 CPU 与内存损耗。**WSR（工作负载安全环）** 通过「四级分类 + 物理机池调度约束」给出了优雅解法：
+
+| 安全环（Workload Ring） | 典型负载 | 物理机池调度约束 | 核心安全意义 |
+| --- | --- | --- | --- |
+| **Foundational（基础核心）** | IAM、身份认证、密钥与全局编排等影响全平台的核心服务 | **独占专用基础机池**，严禁与任何非 Foundational 负载混布 | 以极小机器规模换取最高隔离度，彻底切断向全局核心的同机提权与侧信道路径 |
+| **Sensitive（敏感生产）** | 接触用户/客户敏感数据或可能导致大面积故障的产品服务 | 调度在**生产机池**，严禁与 Unhardened 同机 | 保护客户核心数据免受实验性或未加固代码波及 |
+| **Hardened（加固支撑）** | 已通过 **BAB** 或运行在 **gVisor** 等沙箱中的低风险支撑任务 | **可弹性调度在生产机池或开发机池** | 填补隔离带来的资源碎片空隙，大幅维持数据中心整体资源利用率 |
+| **Unhardened（未加固/实验）** | 早期实验任务或运行不可信代码的未加固负载 | 严格隔离在**开发/隔离机池**，叠加 gVisor 等沙箱 | 将最高内核提权风险锁死在隔离池内 |
+
+---
+
+## 2. NoPe（No Persons）与 Zero Touch Prod：消除常驻人工特权
+
+在生产运维侧，Google 推行 **Zero Touch Prod** 理念——所有常规变更尽量通过自动化完成，并通过 **NoPe（No Persons）** 体系收敛人工直接接触生产资产的权限：
+
+* **Safe Proxies（安全代理）**：工程师无法直接登录生产角色，必须通过安全代理执行预定义的安全命令；任何可能影响安全或可用性的高危命令（如删数据、停服务）强制触发 **MPA（Multi-Party Authorization，多方审批）**。
+* **Access on Demand（AoD，按需临时授权）**：彻底取消常驻生产特权角色（No permanent production role membership）；仅在真实应急响应时按需申请短时限、窄范围权限，并绑定应急工单与业务正当性说明。
+* **全量事后审计与持续自动化**：对 Foundational 服务的每一次应急授权均执行人工复核审计，并反向推动把重复应急操作沉淀为安全的自动化 API。
+
+---
+
+## 3. 机密计算（Confidential Computing）：保护使用中的数据（Data in Use）
+
+Google Cloud 将硬件级可信执行环境（TEE）全面引入 Compute Engine（Confidential VM）与 Kubernetes（**Confidential GKE Nodes**），把数据加密从「静态（At Rest）」「传输中（In Transit）」延伸到**「计算内存使用中（In Use）」**：
+
+### 核心硬件技术栈
+* **AMD SEV / SEV-SNP（Secure Nested Paging）**：在芯片层为每个虚拟机生成独立硬件加密密钥（由 AMD Secure Processor 管理），防范宿主机内存读取与内存页重映射篡改；支持 Pod 通过 `/dev/sev-guest` 发起硬件级远程证明。
+* **Intel TDX（Trust Domain Extensions）**：基于硬件 Trust Domain 实现强内存加密与寄存器隔离（如 C3 机型）。
+* **AI 推理权重保护**：在 Google Cloud 最新的 GKE AI 安全最佳实践中，Confidential GKE Nodes 进一步将硬件加密扩展至 **GPU / TPU 加速器**，确保高价值 AI 模型权重在推理内存中同样免受宿主机层窥探。
+
+### 远程证明架构（IETF RATS / Google Cloud Attestation）
+机密计算的信任建立在**远程证明（Remote Attestation）**之上，遵循 IETF **RATS（Remote ATtestation ProcedureS）** 三方模型：
+
+```text
+Attester（Confidential VM / GKE 节点）
+   │  1. 由硬件安全处理器（AMD SP / Intel TDX）签发加密度量证据
+   ▼
+Verifier（Google Cloud Attestation）
+   │  2. 对照可信基线校验，签发标准 EAT（Entity Attestation Token：OIDC / PKI）
+   ▼
+Relying Party（Cloud KMS / Secret Manager / IAM / 业务方）
+      3. 验证 EAT 令牌无误后，才释放数据解密密钥或加密 AI 模型权重
+```
+
+### 架构师必须明确的防护边界
+Google Cloud 官方文档特别强调：**Confidential Computing 防御的是底层 Hypervisor 失陷与基础设施运维侧未授权窥探**；它**不能**替代应用层漏洞修复、最小权限 IAM 或 Kubernetes RBAC（若攻击者拿到了节点内合法管理员 Shell 或应用本身存在 RCE，仍可在 TEE 内部读取明文）。因此必须与 BeyondCorp（管控运维入口）、BAB（管控代码来源）和 RBAC 纵深联动。
+
+---
+
+## 官方参考资料
+
+- [How Google protects its production services (WSR, NoPe, BAB)](https://docs.cloud.google.com/docs/security/production-services-protection)
+- [Encrypt workload data in-use with Confidential GKE Nodes](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/confidential-gke-nodes)
+- [Google Cloud Attestation | Confidential Computing (RATS / EAT)](https://docs.cloud.google.com/confidential-computing/docs/attestation)
+- [Access vTPMs and attestation information in Confidential GKE Nodes](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/vtpms)
+- [Best practices for AI workload security on GKE](https://docs.cloud.google.com/kubernetes-engine/security/ai-security-best-practices)
