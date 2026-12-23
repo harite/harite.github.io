@@ -1,0 +1,119 @@
+---
+title: 东西向微隔离技术架构与 Top 大厂方案全景
+description: 系统剖析微隔离四代技术路线（SDN、主机防火墙、Cilium eBPF、Istio Ambient / Google ALTS）、业界 Top 互联网公司方案对比及 3D 东西向横向移动攻防对比演示
+---
+
+import Microsegmentation3DDemo from '../../../components/demos/Microsegmentation3DDemo'
+
+在传统「南北向边界防火墙」架构中，一旦攻击者通过一个边缘 Web 服务的 0-day 漏洞或钓鱼凭证潜入内网，扁平化的东西向网络便会成为横向移动（Lateral Movement）的高速公路。
+
+**微隔离（Microsegmentation）** 的核心目标是在数据中心和云原生集群内部建立细粒度的**东西向访问控制边界**：默认拒绝所有未明确授权的内部通信，将单个节点失陷的**爆炸半径（Blast Radius）**压缩到最小单元。
+
+---
+
+## 3D 动态对比演示：不同微隔离架构下的爆炸半径
+
+下方 3D 场景假设边缘 `Web Frontend` 已被攻破。依次切换四种模式，直观对比「扁平内网」「eBPF 内核态 L3/L4（Cilium）」「无 Sidecar L7（Istio Ambient / ALTS）」以及大厂落地必经的「Hubble 测绘 + Shadow 演练」：
+
+<Microsegmentation3DDemo client:only="react" />
+
+---
+
+## 四代微隔离技术路线演进对比
+
+微隔离之所以在云原生时代发生范式跃迁，本质上是控制锚点从**易漂移的 IP/网段**转向了**不可伪造的工作负载加密身份（SPIFFE / Service Identity）**：
+
+| 演进代际 | 核心实现技术 | 控制粒度 | 性能与部署开销 | 核心局限 |
+| --- | --- | --- | --- | --- |
+| **第一代：网络/SDN 层** | VLAN / VXLAN / 硬件防火墙 / 云安全组 | L3/L4（IP 与端口） | 依赖网络设备，策略数量膨胀后运维困难 | 容器/Pod IP 高频漂移，无法精细区分同网段内微服务 |
+| **第二代：主机 Agent 层** | 编排宿主机防火墙（iptables / nftables / Windows WFP），如 Illumio、Calico | L3/L4（主机/标签维度） | 轻量 Agent，兼容物理机、VM 与 Windows | 规则数万条时 `iptables` 线性匹配性能衰减，缺乏 L7 语义 |
+| **第三代：eBPF 内核态层** | **Cilium (eBPF)** 在 Linux `socket/tc` 层执行哈希查找与加密身份校验 | L3/L4 线速 + **Hubble** 流量测绘 + **Tetragon** 进程拦截 | **零 Sidecar 损耗**，微秒级内核态执行 | 复杂 L7（HTTP/gRPC 路径、方法、Header）仍需引入用户态代理 |
+| **第四代：无 Sidecar Mesh / 原生身份层** | **Istio Ambient Mode**（节点级 `ztunnel` L4 mTLS + 按需 `Waypoint` L7）或 **Google ALTS** | **L4 强加密身份 + L7 方法/路径级 ACL** | 彻底告别每 Pod 一个 Envoy Sidecar 的内存/启动痛点 | 需要统一身份体系（SPIFFE / Workload Identity）支撑 |
+
+---
+
+## 业界 Top 互联网公司与云厂商的微隔离方案全景
+
+到 2026 年，全球头部互联网公司和云厂商虽然底层历史包袱不同，但在架构方向上已高度收敛：
+
+| 代表公司 / 生态 | 标志性技术方案 | 架构亮点 | 适用场景 |
+| --- | --- | --- | --- |
+| **Google** | 内部：[BeyondProd](/google-security/beyondprod/) + [ALTS](/google-security/alts/) + [WSR](/google-security/runtime-confidential/)<br />对外：**GKE Dataplane V2 (Cilium eBPF)** + **Istio Ambient Mode** | 彻底抛弃 IP 信任，直接以工作负载身份 + RPC 方法级 ACL 实现 L7 微隔离；对外推动的无 Sidecar Istio Ambient 已成为行业标杆 | 云原生微服务、超大规模 Kubernetes 集群 |
+| **AWS / Azure / Google Cloud 共同趋势** | **Cilium (eBPF) + Hubble + Istio Ambient** | Google GKE、AWS EKS Anywhere、Azure AKS 三大云巨头全部押注 **Cilium eBPF** 作为高性能数据面，叠加 Istio Ambient 补齐 L7 细粒度授权与 mTLS | 现代云原生企业与多集群/跨云架构（黄金组合） |
+| **Meta** | 全量 **eBPF** 内核网络（自 2017 年生产运行，开源 Katran 等）+ 自研服务身份动态鉴权 | 极致数据中心性能与内核可编程能力，处理超大规模东西向流量与 DDoS/隔离零压力 | 超大规模自研 Linux 基础设施 |
+| **Netflix / Uber** | **SPIFFE / Metatron 工作负载身份** + **Envoy** 代理层细粒度服务授权 | 将微隔离深度融入服务发现与 RPC 调用链，强调自动化证书轮换与服务元数据驱动策略 | 云上高敏捷微服务体系 |
+| **字节跳动 / 阿里 / 腾讯** | **统一 RPC 框架 / Service Mesh L7 鉴权** + **宿主机 eBPF 安全探针（L3/L4）** | 重点攻克海量存量业务下的**调用关系自动测绘、Shadow 模拟阻断与灰度演练**，确保开启隔离零业务故障 | 混合异构超大规模互联网业务 |
+| **混合云 / 异构商业标杆** | **Illumio** / **Tigera Calico Enterprise** | 统一纳管物理机、VMware、Windows 与 K8s，可视化应用依赖图谱极强；Calico 已原生整合 Istio Ambient | 含大量老旧物理机、VM 与 Windows 的传统大型企业 |
+
+---
+
+## 现代云原生最优组合示例：Cilium eBPF + Istio Ambient
+
+在实际落地中，不需要在 eBPF 和 Service Mesh 之间做「非此即彼」的选择，而是**分层协同**：
+
+```yaml title="L3/L4（Cilium eBPF 默认拒绝）+ L7（Istio Ambient 方法级授权）"
+# 1. L3/L4 内核态微隔离：仅允许 web 访问 order 的 8080 端口（其余东西向默认拒绝）
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: order-api-l4-guard
+  namespace: prod
+spec:
+  endpointSelector:
+    matchLabels:
+      app: order-api
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: web-frontend
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+# 2. L7 Waypoint 授权：即使端口放行，也仅允许 GET /v1/orders，阻断 DELETE / 批量导出
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: order-api-l7-method-acl
+  namespace: prod
+spec:
+  targetRefs:
+    - kind: Service
+      group: ""
+      name: order-api
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/prod/sa/web-frontend"]
+      to:
+        - operation:
+            methods: ["GET"]
+            paths: ["/v1/orders", "/v1/orders/*"]
+```
+
+---
+
+## 工程落地四步防踩坑方法论
+
+微隔离失败的头号原因不是技术不够强，而是**在没搞清线上真实依赖关系时盲目开启「默认拒绝」导致生产事故**。Top 互联网公司普遍遵循四步渐进落地法：
+
+1. **第一步：零侵入全量测绘（Observe）**  
+   先启用 **Hubble（eBPF）** 或主机流表采集 2~4 周真实东西向流量（覆盖月结、定时任务、容灾切换等低频链路），自动生成服务依赖图。
+2. **第二步：身份标签化取代 IP（Identity-First）**  
+   禁止在策略中硬编码易变 IP；全面切换为 Kubernetes Labels、ServiceAccount 或 **SPIFFE ID** 作为策略主体。
+3. **第三步：Shadow / Audit 模拟阻断（Dry-Run）**  
+   将自动生成的最小权限策略先以「审计/模拟拦截」模式运行，持续消零误报（Would-Block），确保不误伤合法业务。
+4. **第四步：按敏感环分批强阻断（Phased Enforce）**  
+   参照 Google WSR 思路，优先对**支付、密钥、核心数据库区**开启 L4+L7 强制拦截，并把微隔离策略纳入 GitOps 代码评审流水线随业务变更自动同步。
+
+---
+
+## 延伸阅读
+
+- [Google BeyondProd 云原生安全架构（ALTS 零固有信任实战）](/google-security/beyondprod/)
+- [ALTS 双向认证与后量子传输加密](/google-security/alts/)
+- [WSR、NoPe 与机密计算（物理机池四环隔离）](/google-security/runtime-confidential/)
+- [Cilium eBPF & Hubble Documentation](https://docs.cilium.io/)
+- [Istio Ambient Mode Architecture](https://istio.io/latest/docs/ambient/)

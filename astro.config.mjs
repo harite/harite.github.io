@@ -7,8 +7,8 @@ export default defineConfig({
   site: 'https://pages.harite.org',
   integrations: [
     starlight({
-      title: 'SecArch Lab',
-      description: '安全架构与安全技术知识教学及 3D 交互演示平台',
+      title: 'harite · 知识库',
+      description: '安全从业者 harite 的个人知识库与交互式学习站点，以安全架构为核心板块，持续拓展更多技术领域',
       defaultLocale: 'root',
       locales: {
         root: {
@@ -43,6 +43,7 @@ export default defineConfig({
           items: [
             { label: '体系总览', slug: 'architecture' },
             { label: '零信任架构 (3D 演示)', slug: 'architecture/zero-trust' },
+            { label: '东西向微隔离架构 (3D)', slug: 'architecture/microsegmentation' },
           ],
         },
         {

@@ -8,13 +8,14 @@ import BeyondCorp3DDemo from '../../../components/demos/BeyondCorp3DDemo'
 import BeyondProd3DDemo from '../../../components/demos/BeyondProd3DDemo'
 import ConfidentialWsr3DDemo from '../../../components/demos/ConfidentialWsr3DDemo'
 import EnvelopeEncryption3DDemo from '../../../components/demos/EnvelopeEncryption3DDemo'
+import Microsegmentation3DDemo from '../../../components/demos/Microsegmentation3DDemo'
 import SaifAiSecurity3DDemo from '../../../components/demos/SaifAiSecurity3DDemo'
 import SupplyChainBab3DDemo from '../../../components/demos/SupplyChainBab3DDemo'
 import ZeroTrust3DDemo from '../../../components/demos/ZeroTrust3DDemo'
 
 本实验室利用 **Astro 孤岛架构 + React 19 + React Three Fiber (R3F) + Three.js**，把抽象的安全架构模型转化为可拖拽、可调参、可实时观测数据流走向的 3D 交互教学场景。
 
-## 已上线 3D 实验（共 8 个）
+## 已上线 3D 实验（共 9 个）
 
 ### 1. Google BeyondCorp 无 VPN 零信任接入 3D 演示
 配套理论教程：[BeyondCorp 零信任接入架构](/google-security/beyondcorp/)
@@ -51,7 +52,12 @@ import ZeroTrust3DDemo from '../../../components/demos/ZeroTrust3DDemo'
 
 <SaifAiSecurity3DDemo client:only="react" />
 
-### 8. 通用零信任控制平面 / 数据平面（PDP / PEP）演示
+### 8. 东西向微隔离爆炸半径 3D 攻防对比演示（eBPF Cilium vs Istio Ambient / ALTS）
+配套理论教程：[东西向微隔离技术架构与 Top 大厂方案全景](/architecture/microsegmentation/)
+
+<Microsegmentation3DDemo client:only="react" />
+
+### 9. 通用零信任控制平面 / 数据平面（PDP / PEP）演示
 配套理论教程：[零信任架构（Zero Trust Architecture）](/architecture/zero-trust/)
 
 <ZeroTrust3DDemo client:only="react" />

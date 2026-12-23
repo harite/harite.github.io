@@ -1,35 +1,168 @@
 ---
-title: SecArch Lab
-description: 安全架构与安全技术知识教学及 3D 交互演示平台
+title: harite 的个人知识库
+description: 安全从业者 harite 的个人知识库与交互式学习站点 — 聚焦「安全」核心大板块，持续向更多工程与技术领域延伸
 template: splash
 hero:
-  tagline: 结合权威云安全架构文档与 Three.js 3D 动态交互实验，系统拆解谷歌安全体系（BeyondProd / ALTS / Titan）、零信任与现代云原生防御。
+  title: harite 的个人知识库
+  tagline: 一名安全从业者的长期学习笔记与技术演练场。以「安全」为第一核心大板块，用结构化原理拆解与浏览器端 3D 交互演示沉淀系统认知，并持续向更多技术与跨领域知识延伸。
   actions:
-    - text: 第一部分：谷歌安全体系
+    - text: 进入核心板块：安全
       link: /google-security/
       icon: right-arrow
       variant: primary
-    - text: 体验 BeyondProd 3D 演示
-      link: /google-security/beyondprod/
-      icon: rocket
+    - text: 3D 交互演示实验室
+      link: /demos/
+      icon: laptop
       variant: secondary
 ---
 
-import { Card, CardGrid } from '@astrojs/starlight/components'
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components'
 
-## 专题内容与 3D 实验
+## 知识板块导航
 
-<CardGrid stagger>
-  <Card title="一、谷歌安全体系" icon="open-book">
-    源自 Google Cloud 官方安全白皮书，完整解析五层纵深防御基础设施、**BeyondProd** 云原生安全架构、**ALTS（含后量子 ML-KEM）**、**BAB/SLSA** 与四级信封加密体系。
+本站按**大领域板块**组织内容，当前深度建设「**安全**」核心板块，并预留了面向未来的多领域知识扩展结构：
+
+<div class="kb-domain-grid not-content my-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
+  <div class="flex flex-col justify-between rounded-xl border border-teal-600/35 bg-teal-50/50 p-6 shadow-xs lg:col-span-2 dark:border-teal-400/30 dark:bg-teal-950/25">
+    <div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-mono text-xs font-semibold tracking-wider text-teal-700 uppercase dark:text-teal-300">
+          Domain 01 · 核心主线
+        </span>
+        <span class="rounded bg-teal-600/12 px-2 py-0.5 text-xs font-medium text-teal-800 dark:bg-teal-400/15 dark:text-teal-200">
+          持续更新 · 10 篇专题 / 9 个 3D 实验
+        </span>
+      </div>
+      <h3 class="mt-3 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+        安全（Security）
+      </h3>
+      <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        面向安全架构师与研发工程师的体系化学习笔记，强调「官方文档一手信源 + 3D 动态攻防推演」。目前覆盖两大核心子专题：
+      </p>
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <a
+          href="/google-security/"
+          class="group block rounded-lg border border-slate-200 bg-white/95 p-4 transition-colors hover:border-teal-500 dark:border-slate-800 dark:bg-slate-900/85"
+        >
+          <div class="text-sm font-semibold text-slate-900 group-hover:text-teal-700 dark:text-slate-100 dark:group-hover:text-teal-300">
+            一、谷歌安全体系 →
+          </div>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            五层纵深防御、BeyondCorp、BeyondProd、ALTS（ML-KEM）、BAB/SLSA、四级信封加密、WSR/机密计算、SAIF 与 AI Agent 安全。
+          </p>
+        </a>
+        <a
+          href="/architecture/"
+          class="group block rounded-lg border border-slate-200 bg-white/95 p-4 transition-colors hover:border-teal-500 dark:border-slate-800 dark:bg-slate-900/85"
+        >
+          <div class="text-sm font-semibold text-slate-900 group-hover:text-teal-700 dark:text-slate-100 dark:group-hover:text-teal-300">
+            二、通用安全架构 →
+          </div>
+          <p class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            零信任 PDP/PEP 决策模型、东西向微隔离（Cilium eBPF + Istio Ambient / ALTS）与 Top 大厂工程落地方法论。
+          </p>
+        </a>
+      </div>
+    </div>
+    <div class="mt-5 flex flex-wrap gap-3 border-t border-teal-600/15 pt-4 text-xs dark:border-teal-400/15">
+      <a href="/google-security/beyondcorp/" class="kb-quick-link font-medium">
+        BeyondCorp (3D)
+      </a>
+      <span class="text-slate-400">·</span>
+      <a href="/google-security/beyondprod/" class="kb-quick-link font-medium">
+        BeyondProd (3D)
+      </a>
+      <span class="text-slate-400">·</span>
+      <a href="/architecture/microsegmentation/" class="kb-quick-link font-medium">
+        东西向微隔离 (3D)
+      </a>
+      <span class="text-slate-400">·</span>
+      <a href="/google-security/saif-ai-security/" class="kb-quick-link font-medium">
+        SAIF / AI 安全 (3D)
+      </a>
+    </div>
+  </div>
+
+  <div class="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/80 p-6 dark:border-slate-800 dark:bg-slate-900/60">
+    <div>
+      <span class="font-mono text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">
+        Domain 02+ · 后续规划
+      </span>
+      <h3 class="mt-3 text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
+        更多知识板块
+      </h3>
+      <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+        本站不仅是安全专栏，也是 harite 长期演进的个人技术花园。未来将按需逐步拓展：
+      </p>
+      <ul class="mt-4 space-y-2.5 p-0 text-xs text-slate-600 dark:text-slate-300">
+        <li class="list-none rounded-md border border-slate-200/80 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-950/60">
+          <strong class="text-slate-800 dark:text-slate-100">云原生与底层基础设施</strong>
+          <div class="mt-0.5 text-slate-500 dark:text-slate-400">Kubernetes 内核、eBPF 网络与分布式系统</div>
+        </li>
+        <li class="list-none rounded-md border border-slate-200/80 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-950/60">
+          <strong class="text-slate-800 dark:text-slate-100">AI 工程与智能体系统</strong>
+          <div class="mt-0.5 text-slate-500 dark:text-slate-400">大模型系统架构、推理优化与 Agent 实践</div>
+        </li>
+        <li class="list-none rounded-md border border-slate-200/80 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-950/60">
+          <strong class="text-slate-800 dark:text-slate-100">工程方法与跨领域笔记</strong>
+          <div class="mt-0.5 text-slate-500 dark:text-slate-400">架构权衡、工具链沉淀与长期阅读总结</div>
+        </li>
+      </ul>
+    </div>
+    <p class="mt-4 text-[11px] text-slate-500 dark:text-slate-400">
+      随时随学习深入新增独立板块目录
+    </p>
+  </div>
+</div>
+
+## 精选安全专题与 3D 交互实验
+
+<CardGrid>
+  <LinkCard
+    title="谷歌安全体系概览"
+    description="从 Titan 硬件信任根到五层基础设施纵深防御全景"
+    href="/google-security/"
+  />
+  <LinkCard
+    title="BeyondCorp 零信任接入 (3D)"
+    description="无 VPN 接入原理、Trust Inferer、IAP 与 CEL 策略交互演示"
+    href="/google-security/beyondcorp/"
+  />
+  <LinkCard
+    title="BeyondProd 云原生架构 (3D)"
+    description="GFE、BAB、ALTS、EUC 与 gVisor 六大原则全链路 3D 推演"
+    href="/google-security/beyondprod/"
+  />
+  <LinkCard
+    title="东西向微隔离与 Top 大厂方案 (3D)"
+    description="对比扁平内网、Cilium eBPF L3/L4 与 Istio Ambient / ALTS L7 拦截"
+    href="/architecture/microsegmentation/"
+  />
+  <LinkCard
+    title="WSR、NoPe 与机密计算 (3D)"
+    description="四环物理机池调度、AMD SEV-SNP / Intel TDX 内存加密与远程证明"
+    href="/google-security/runtime-confidential/"
+  />
+  <LinkCard
+    title="Google SAIF 与 AI / Agent 安全 (3D)"
+    description="Model Armor、SPIFFE Agent Identity、PAB 与 VPC-SC 防外泄围栏"
+    href="/google-security/saif-ai-security/"
+  />
+</CardGrid>
+
+## 关于 harite 与本站写作原则
+
+<CardGrid>
+  <Card title="一手信源，拒绝二手拼凑" icon="open-book">
+    安全架构内容优先对照 Google Cloud 官方安全白皮书、RFC/IETF 规范与一线工程论文整理，力求准确、可查证。
   </Card>
-  <Card title="Three.js 3D 动态演示" icon="rocket">
-    基于 React Three Fiber 与 Three.js 构建可 360° 交互的 3D 安全拓扑与攻击拦截场景，实时观测 GFE 边缘防护、BAB 准入、gVisor 沙箱与 ALTS/EUC 控制点。
+  <Card title="3D 可视化，让机制看得见" icon="rocket">
+    借助 Astro 孤岛架构与 Three.js / React Three Fiber，把抽象的控制平面、加密层级与横向渗透阻断转化为可旋转交互的 3D 实验。
   </Card>
-  <Card title="二、通用安全架构" icon="setting">
-    覆盖零信任（Zero Trust）核心原则、PDP/PEP 控制与数据平面解耦及后续身份协议、Web 安全与密钥工程专题。
+  <Card title="面向长期演进的个人知识库" icon="setting">
+    以安全从业者的日常深度思考为起点，保持清晰的多领域目录结构，持续记录技术演进与跨学科知识沉淀。
   </Card>
-  <Card title="孤岛架构与自动发布" icon="github">
-    采用 Astro 7 + Starlight + React 19 + Tailwind v4 构建，纯文档零多余 JS、3D 场景按需水合，推送 `main` 即由 GitHub Actions 自动部署。
+  <Card title="开源协作与自动构建" icon="github">
+    托管于 GitHub Pages（`pages.harite.org`），每次笔记更新经 GitHub Actions 自动构建并生成全文搜索索引。
   </Card>
 </CardGrid>
