@@ -1,0 +1,70 @@
+---
+title: Google SAIF 与 AI / Agent 安全架构
+description: 基于 Google Secure AI Framework (SAIF) 与 Google Cloud AI 安全最佳实践，解析六大核心要素、Model Armor、SPIFFE Agent Identity、Principal Access Boundary 与 3D 演示
+---
+
+import SaifAiSecurity3DDemo from '../../../components/demos/SaifAiSecurity3DDemo'
+
+随着大语言模型（LLM）和自主智能体（AI Agents）深入企业核心业务，攻击面已从传统的网络与代码漏洞扩展到**训练数据投毒、直接/间接提示词注入（Prompt Injection）、系统提示词泄露、模型权重窃取以及被劫持 Agent 滥用工具 API 外泄数据**。
+
+Google 推出的 **SAIF（Secure AI Framework，安全 AI 框架）** 将多年沉淀的零信任、供应链与基础设施纵深防御经验系统性地延伸到 AI 全生命周期，并在 Google Cloud 中形成面向推理服务与自主 Agent 的完整工程防护栈。
+
+---
+
+## 3D 动态交互演示：Google SAIF 与 AI Agent 纵深防御
+
+点击切换下方四种场景，观察 **Model Armor、Confidential GKE、SPIFFE Agent Identity、Principal Access Boundary（PAB）与 VPC Service Controls** 如何逐层拦截直接注入、间接注入劫持工具调用与敏感数据跨边界外泄：
+
+<SaifAiSecurity3DDemo client:only="react" />
+
+---
+
+## Google SAIF 六大核心要素
+
+根据 [Google Safety Center — SAIF](https://safety.google/intl/en/safety/saif/) 与 [Google Cloud Well-Architected Framework (AI Security)](https://docs.cloud.google.com/architecture/framework/security/use-ai-securely-and-responsibly)，SAIF 围绕六大核心支柱构建：
+
+| SAIF 核心要素 | 核心安全目标 | Google Cloud 典型落地实践 |
+| --- | --- | --- |
+| **1. 将强安全基座延伸至 AI 生态** | 保护训练数据、模型制品与代码防投毒、防篡改 | SLSA / Binary Authorization 校验镜像、CMEK 加密模型与语料、Shielded / Confidential GKE |
+| **2. 扩展检测与响应至 AI 威胁域** | 将提示词攻击、Token 滥用与异常工具调用纳入 SOC 监控 | Model Armor 安全事件 + Inference Gateway 指标跨层关联至 Cloud Logging / SIEM |
+| **3. 自动化防御跟上新型威胁节奏** | 对高频滥用、越狱与外泄行为实现毫秒级自动阻断 | Model Armor 自动拦截 + Inference Gateway 租户限流与自动会话终止 |
+| **4. 统一平台级控制确保一致安全** | 避免每个 AI 应用各自造轮子，通过统一网关一致落地防护 | GKE Inference Gateway + Model Armor + Cloud Armor 统一接入层 |
+| **5. 调整控制形成更快的反馈闭环** | 追踪模型与 Agent 资产谱系，快速迭代对抗缓解规则 | Agent Registry 集中登记治理 + Cloud Asset Inventory + 持续红队评测 |
+| **6. 结合业务上下文评估 AI 风险** | 按业务敏感度分级部署不同强度边界，满足合规要求 | VPC Service Controls 数据围栏 + Principal Access Boundary 最小权限边界 |
+
+---
+
+## 生成式 AI 与自主 Agent 的四层工程防线
+
+根据 Google Cloud 最新发布的 [Best practices for AI workload security on GKE](https://docs.cloud.google.com/kubernetes-engine/security/ai-security-best-practices)，企业部署大模型推理或 Agentic AI 时，需在以下四个层次协同设防：
+
+### 1. 边缘与内容安全层：Cloud Armor + Inference Gateway + Model Armor
+* **Cloud Armor + Private Nodes**：保护公网 AI API 免受 DDoS 与 L7 暴力调用，后端推理节点默认不分配公网 IP。
+* **GKE Inference Gateway**：面向 AI 推理的专用网关，执行租户级配额、指标驱动扩缩容与异常会话熔断。
+* **Model Armor**：部署在应用与推理端点之间，**双向扫描所有 Prompt 与 Response**——拦截直接/间接 Prompt Injection、有害内容、系统提示词泄露（System Prompt Leakage）及敏感数据外泄模式。
+  > 即使使用 Gemini 等内置安全过滤器的托管模型，业务方依然需要针对自身业务逻辑部署应用层 Prompt Injection 防护。
+
+### 2. Agent 身份与工具调用硬边界（Agentic Zero Trust）
+当 AI 具备调用外部工具与云 API 的自主权时，必须遵循「**假设模型可能被间接注入劫持（Assume Prompt Compromise）**」原则，在基础设施层死锁爆炸半径：
+* **Agent Identity for GKE（SPIFFE 强身份）**：为每个 Agent 工作负载分配独立的 Kubernetes ServiceAccount 与基于 **SPIFFE** 的工作负载身份，通过每 Pod 证书注入强制使用 **mTLS 证书绑定令牌**。
+* **Agent Registry**：将所有 GKE Agent 部署统一登记注册，实现集中资产盘点、审计日志归因与合规治理。
+* **Principal Access Boundary（PAB）**：向 Agent 主体绑定 PAB 硬边界策略——**即便组织其他位置存在更宽泛的 IAM Allow 授权，PAB 依然硬性阻止 Agent 访问其允许资源集合之外的任何云资源**。
+* **VPC Service Controls（VPC-SC）**：围绕高敏数据与 Agent 工作负载构建服务围栏，即便 Agent 持有合法数据读取凭据，也无法在被劫持后将数据复制到围栏外部的项目或存储桶。
+
+### 3. 模型权重与多租户隔离层
+* **静态保护**：模型制品存储在 Cloud Storage / Artifact Registry，支持按租户启用独立 **CMEK** 加密并记录全部 Data Access 审计日志。
+* **使用中保护（Data in Use）**：在 **Confidential GKE Nodes** 上运行敏感推理，将 AMD SEV-SNP / Intel TDX 硬件内存加密扩展至 **GPU 与 TPU 加速器**，防范宿主机 Hypervisor 层窥探模型权重。
+* **集群网络默认拒绝**：启用 Kubernetes NetworkPolicy 默认拒绝 Pod 间东西向通信及未经批准的公网出站。
+
+### 4. 跨层关联检测与隐私最小化日志
+* **跨层威胁关联**：将 **Model Armor 内容告警** 与 **Inference Gateway Token 异常消耗模式** 联动，超过置信阈值后自动熔断会话。
+* **日志隐私原则**：开启 KMS 密钥调用与管理面审计日志，但**除非合规策略明确允许，否则默认不要落盘记录用户 Prompt 与模型回复明文**。
+
+---
+
+## 官方参考资料
+
+- [Google Secure AI Framework (SAIF) — Google Safety Center](https://safety.google/intl/en/safety/saif/)
+- [Use AI securely and responsibly | Google Cloud Architecture Center](https://docs.cloud.google.com/architecture/framework/security/use-ai-securely-and-responsibly)
+- [Best practices for AI workload security on GKE (Model Armor, Agent Identity, PAB, VPC-SC)](https://docs.cloud.google.com/kubernetes-engine/security/ai-security-best-practices)
+- [AI Trust & Transparency | Google Cloud](https://cloud.google.com/security/compliance/ai-trust-and-transparency)

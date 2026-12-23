@@ -35,6 +35,7 @@ export default defineConfig({
             { label: 'BAB 与 SLSA 供应链安全 (3D)', slug: 'google-security/supply-chain-bab' },
             { label: '静态数据四级信封加密 (3D)', slug: 'google-security/core-technologies' },
             { label: 'WSR、NoPe 与机密计算 (3D)', slug: 'google-security/runtime-confidential' },
+            { label: 'SAIF 与 AI / Agent 安全 (3D)', slug: 'google-security/saif-ai-security' },
           ],
         },
         {
