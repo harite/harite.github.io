@@ -1,0 +1,65 @@
+---
+title: BAB 与 SLSA 软件供应链安全
+description: 基于 Google Cloud 官方 Binary Authorization for Borg 白皮书与 OpenSSF SLSA 规范，深度剖析防内部人越权与供应链投毒机制及 3D 演示
+---
+
+import SupplyChainBab3DDemo from '../../../components/demos/SupplyChainBab3DDemo'
+
+即便运行时网络加密与沙箱隔离再严密，如果被部署到生产环境的**代码或配置本身已被篡改**（例如软件供应链投毒、CI/CD 被入侵，或内部员工账号失陷后擅自植入后门），所有边界防护都将形同虚设。
+
+Google 为此在生产基础设施中构建了 **Binary Authorization for Borg（BAB）** 部署准入机制，并将其核心工程实践提炼后与 OpenSSF 联合发起了行业开放标准 **SLSA（Supply-chain Levels for Software Artifacts）**。
+
+---
+
+## 3D 动态交互演示：BAB 与 SLSA 软件供应链防投毒
+
+点击切换下方四种部署场景，观察合规发布与三类典型攻击（内部人无评审提交、绕过 CI 推送本地篡改镜像、未授权作业配置漂移）在供应链各检查点与 BAB 准入闸门处的实时拦截过程：
+
+<SupplyChainBab3DDemo client:only="react" />
+
+---
+
+## 核心威胁模型：消除「单方面越权访问（Unilateral Access）」
+
+根据 Google Cloud 官方白皮书 [Binary Authorization for Borg](https://docs.cloud.google.com/docs/security/binary-authorization-for-borg)，BAB 的首要设计目标之一是系统性降低**内部人风险（Insider Risk）**——无论威胁源自恶意内部人员、被外部攻击者窃取的工程师凭证，还是无意中授予的过度权限：
+
+* **核心约束**：任何单名人员在独自行动时，都不能通过修改源码、替换二进制或篡改生产作业配置来直接或间接接触用户数据。
+* **独立于攻击者身份的最小权限**：BAB 不依赖「事后猜测谁是好人」，而是通过强制的密码学证明与部署期策略闸门，确保线上运行的每一份代码都具备可追溯的授权审批链。
+
+---
+
+## BAB 的四大关键防线
+
+1. **受控源码与强制双人代码评审（Two-Person Rule）**
+   * 所有源码与生产配置均存放在具备完整性治理与不可篡改审计历史的版本库中。
+   * 任何合入受控分支的变更，都必须由**独立第二名授权工程师**完成同行评审（Peer Review），杜绝单人自审自合。
+2. **隔离的可验证构建（Hermetic & Verifiable Builds）**
+   * 生产二进制严禁在开发者个人电脑上编译后上传，必须由专门的隔离构建基础设施直接从已评审源码编译产出。
+   * 构建系统自动生成不可伪造的构建溯源证明（Provenance），精确记录输入源码 Commit、构建脚本、依赖与构建环境哈希。
+3. **二进制与作业配置双重准入校验**
+   * 仅校验容器镜像哈希是不够的——修改启动参数、环境变量或挂载路径同样可能绕过安全控制。
+   * BAB 在 Borg 调度部署时，**同时校验二进制制品与作业配置（Job Configuration）**是否均满足最低安全基线与双人审批要求。
+4. **端到端取证溯源链（Forensic Trail）**
+   * 生产集群中任意一个正在运行的微服务实例，都可以反向精确追踪到对应的签名制品、构建日志、代码评审人与原始代码提交。
+
+---
+
+## 从 Google BAB 到 OpenSSF SLSA 与云原生落地
+
+Google 将内部多年运行 BAB 的经验抽象为开源框架 **SLSA**，并在 Google Cloud 中通过托管服务提供给所有客户：
+
+| 安全要求（BAB 核心实践） | OpenSSF SLSA 对应理念 | Google Cloud / Kubernetes 落地组件 |
+| --- | --- | --- |
+| 源码双人评审与历史防篡改 | **Source Track**（版本控制 + 双人审查） | GitHub / Cloud Source Repositories 分支保护 + 强制 PR Review |
+| 隔离可信 CI 编译并自动签发 Provenance | **SLSA Build Level 3**（隔离防篡改构建 + 不可伪造溯源） | **Cloud Build**（自动生成 SLSA L3 签名溯源证明）+ Artifact Registry |
+| 制品漏洞扫描与合规签名证明 | **Attestations**（多维准入证明） | **Artifact Analysis** + KMS 签名 Attestor |
+| 部署期强制验签、拒绝未授权制品上线 | **Deploy-time Policy Enforcement** | **Binary Authorization**（GKE / Cloud Run 准入控制）+ Policy Controller |
+
+---
+
+## 官方参考资料
+
+- [Binary Authorization for Borg | Google Cloud Security Documentation](https://docs.cloud.google.com/docs/security/binary-authorization-for-borg)
+- [How Google protects its production services (BAB, NoPe, WSR)](https://docs.cloud.google.com/docs/security/production-services-protection)
+- [Privileged access in Google Cloud](https://docs.cloud.google.com/docs/security/privileged-access-management)
+- [SLSA: Supply-chain Levels for Software Artifacts](https://slsa.dev/)

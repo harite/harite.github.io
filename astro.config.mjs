@@ -31,7 +31,9 @@ export default defineConfig({
             { label: '谷歌安全体系概览', slug: 'google-security' },
             { label: 'BeyondCorp 零信任接入 (3D)', slug: 'google-security/beyondcorp' },
             { label: 'BeyondProd 云原生架构 (3D)', slug: 'google-security/beyondprod' },
-            { label: '核心安全技术与加密层级 (3D)', slug: 'google-security/core-technologies' },
+            { label: 'ALTS 与后量子传输加密 (3D)', slug: 'google-security/alts' },
+            { label: 'BAB 与 SLSA 供应链安全 (3D)', slug: 'google-security/supply-chain-bab' },
+            { label: '静态加密层级、WSR 与机密计算 (3D)', slug: 'google-security/core-technologies' },
           ],
         },
         {

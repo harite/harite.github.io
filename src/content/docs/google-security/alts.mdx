@@ -1,0 +1,65 @@
+---
+title: ALTS 双向认证与后量子传输加密
+description: 基于 Google Cloud 官方 ALTS 白皮书，深入解析应用层传输安全协议栈、工作负载证书签发链、会话恢复及 ML-KEM (FIPS 203) 后量子防护与 3D 演示
+---
+
+import AltsHandshake3DDemo from '../../../components/demos/AltsHandshake3DDemo'
+
+**ALTS（Application Layer Transport Security）** 是 Google 自主研发的双向身份认证与传输加密系统，也是 [BeyondProd](/google-security/beyondprod/) 实现「服务间无固有相互信任」的核心基石。ALTS 在理念上与双向 TLS（mTLS）相似，但专门针对 Google 超大规模、容器化、动态调度的数据中心 RPC 通信环境做了底层重构与性能优化。
+
+---
+
+## 3D 动态交互演示：ALTS 握手与后量子 ML-KEM 防护
+
+点击切换下方四种场景，在 3D 舞台中观察 Titan 硬件信任根、Borg Prime 证书签发、高频会话恢复、宿主机篡改阻断以及 **ML-KEM（FIPS 203）** 对抗「先窃取、后解密」量子监听的效果：
+
+<AltsHandshake3DDemo client:only="react" />
+
+---
+
+## 为什么 Google 要在标准 TLS 之外自研 ALTS？
+
+在传统数据中心里，TLS 证书往往绑定在**主机名（DNS）或 IP 地址**上。而在 Borg / Kubernetes 风格的云原生环境中，容器副本随时会被自动扩缩、迁移和重调度到不同物理机。
+
+| 对比维度 | 传统主机绑定 TLS | Google ALTS |
+| --- | --- | --- |
+| **身份绑定对象** | 特定服务器域名 / IP 地址 | **工作负载 / 服务实体身份（Service Identity）** |
+| **扩缩容与迁移适应性** | 迁移主机需重新管理主机证书与 DNS 映射 | 服务跨机复制、负载均衡与重调度时身份无缝跟随 |
+| **证书生命周期与吊销** | 常见长周期证书，依赖 CRL / OCSP | 短生命周期自动轮换 + 集中式快速吊销 |
+| **底层硬件锚定** | 通常不强绑定宿主机安全启动状态 | 强绑定 **Titan 信任根 + Host Integrity Verified Boot** |
+| **数据中心性能优化** | 面向公网异构客户端兼容性设计 | 精简协议开销，支持极速会话恢复与硬件加密卸载 |
+
+---
+
+## 凭据签发信任链（从物理芯片到微服务 RPC）
+
+根据 [ALTS 官方白皮书](https://docs.cloud.google.com/docs/security/encryption-in-transit/application-layer-transport-security) 与 [BeyondProd 文档](https://docs.cloud.google.com/docs/security/beyondprod)，ALTS 证书的签发严格依赖自底向上的硬件完整性验证：
+
+1. **硬件信任根与安全启动**：服务器借助 **Titan 安全芯片** 与主机完整性系统执行 Verified Boot 与远程证明；只有验证通过的主机才能解密其**机器级 ALTS 凭据**。
+2. **安全下发通道**：机器级 ALTS 凭据在宿主机与 Borg 中央控制器（**Borg Prime**）之间建立加密认证通道。
+3. **微服务工作负载证书**：Borg Prime 根据容器对应的服务身份，仅向通过主机完整性校验的物理机签发**微服务级 ALTS 证书**。
+4. **自动轮换与集中吊销**：所有机器与服务证书均自动定期轮换；一旦发现异常或安全事件，基础设施可从中央一键吊销对应身份。
+
+---
+
+## 双协议架构与后量子加密（ML-KEM / FIPS 203）
+
+ALTS 由两个职责清晰的底层协议协作构成：
+
+### 1. Handshake 协议（握手与身份协商）
+* **双向身份认证**：客户端与服务端互相出示 ALTS 工作负载证书，校验对端服务身份是否符合细粒度 RPC 访问控制策略（ACL）。
+* **会话恢复（Session Resumption）**：为海量短生命周期微服务 RPC 提供低延迟会话恢复能力，避免每次重连重复执行高开销的非对称计算。
+* **后量子混合密钥交换**：根据 [Google Security Overview](https://docs.cloud.google.com/docs/security/overview/whitepaper) 官方白皮书，Google 已在内部 ALTS 协议中全面启用基于 NIST 标准的 **ML-KEM（FIPS 203）** 后量子密钥封装算法，使跨数据中心与内部加密通信能够抵御「先截获密文、未来量子破解」的长期威胁——且对上层所有业务服务零代码侵入。
+
+### 2. Record 协议（加密传输与完整性）
+* 对握手协商出的会话密钥进行高速对称 AEAD 加密与消息完整性校验，确保网络链路上的任意 RPC 数据帧既无法被窃听，也无法被篡改或重放。
+* 跨数据中心的所有基础设施 RPC 流量均自动开启端到端加密，并配合硬件加密卸载保证超低延迟。
+
+---
+
+## 官方参考资料
+
+- [Application Layer Transport Security (ALTS) | Google Cloud Documentation](https://docs.cloud.google.com/docs/security/encryption-in-transit/application-layer-transport-security)
+- [Encryption in transit for Google Cloud](https://docs.cloud.google.com/docs/security/encryption-in-transit)
+- [Google Security Overview Whitepaper (ALTS & ML-KEM FIPS 203)](https://docs.cloud.google.com/docs/security/overview/whitepaper)
+- [Why Google now uses post-quantum cryptography for internal comms](https://cloud.google.com/blog/products/identity-security/why-google-now-uses-post-quantum-cryptography-for-internal-comms)
