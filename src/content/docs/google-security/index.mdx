@@ -1,0 +1,66 @@
+---
+title: 谷歌安全体系概览
+description: 基于 Google Cloud 官方安全设计白皮书，全景解析谷歌五层纵深防御基础设施、BeyondCorp 与 BeyondProd 零信任双轮架构
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components'
+
+Google 在全球范围内运行着搜索、Gmail、YouTube、Google Workspace 以及 Google Cloud 等超大规模多租户服务。根据 Google Cloud 官方白皮书 [Google Infrastructure Security Design Overview](https://docs.cloud.google.com/docs/security/infrastructure/design)，Google 并非在系统建成后再「外挂」防火墙，而是将安全性以**默认安全（Secure by Design）**和**纵深防御（Defense in Depth）**的方式内嵌到从自研芯片到安全运营的每一层基础设施中。
+
+## 核心安全哲学：零信任双轮驱动
+
+Google 将零信任（Zero Trust）系统性地落地到「人访问系统」与「服务调用服务」两个正交维度：
+
+<CardGrid>
+  <Card title="BeyondCorp（用户与终端接入零信任）" icon="laptop">
+    取消「企业内网即安全」的传统 VPN 假设，基于用户身份、抗钓鱼密钥（FIDO2/Titan）与终端设备健康姿态，对每一次应用访问执行持续上下文授权。
+  </Card>
+  <Card title="BeyondProd（生产服务与云原生零信任）" icon="rocket">
+    取消「数据中心内网可信」假设，把信任锚定在硬件信任根、代码溯源（BAB/SLSA）、服务双向认证（ALTS）与容器沙箱隔离之上。
+  </Card>
+</CardGrid>
+
+> **核心差异一句话总结**（引自 Google Cloud 官方博客）：  
+> **BeyondCorp** 认为「用户信任应取决于设备上下文状态，而不是能否连上公司内网」；  
+> **BeyondProd** 认为「服务信任应取决于代码溯源与服务身份，而不是生产网络中的 IP 或主机名位置」。
+
+---
+
+## 五层渐进式基础设施安全架构
+
+Google 官方文档将其全球技术基础设施的安全控制划分为**自底向上的五个渐进层次**，确保任何单一防线被突破时，攻击者依然面临多层独立屏障：
+
+| 架构层次 | 核心防护目标 | 代表性技术与机制 |
+| --- | --- | --- |
+| **1. 底层基础设施（Low-level Infrastructure）** | 物理边界防护、硬件可信与主机完整性 | 多层物理安防（生物识别/金属探测/激光入侵检测）、自研主板与 **Titan 硬件安全芯片**、安全启动栈（Verified Boot）与机器身份认证 |
+| **2. 服务部署层（Service Deployment）** | 消除服务间隐式信任、防止供应链篡改与跨租户逃逸 | Borg 容器编排、**ALTS** 双向认证与传输加密、**Binary Authorization for Borg (BAB)**、gVisor 沙箱、**WSR 工作负载安全环**、机密计算（Confidential Computing） |
+| **3. 数据存储层（Data Storage）** | 静态数据默认加密、防单点密钥泄露与合规驻留 | 数据分片 + **AES-256 DEK** 静态加密、**KEK / Keystore / Root Keystore** 分层密钥体系、硬件销毁流程、Cloud KMS / CMEK / EKM |
+| **4. 互联网通信层（Internet Communication）** | 抵御大规模 DDoS、安全接入外部用户与 API | 全球自有光纤骨干网、多层软硬件负载均衡与中央 DoS 防护、**GFE（Google Front End）** / Cloud Front End 边缘 TLS 终结、中央身份服务与 **Titan Security Key** |
+| **5. 安全运营层（Operations）** | 遏制内部人威胁、持续检测与威胁情报响应 | 全局统一身份命名空间、**双人审批（Two-Person Rule）**、**Access Transparency**、24×365 入侵检测管线、红队演练、TAG / VirusTotal 威胁情报 |
+
+---
+
+## 自底向上的信任链是如何建立的？
+
+在 Google 数据中心中，一台物理服务器从通电启动到承载生产微服务，形成了一条环环相扣的加密信任链：
+
+1. **硬件信任根（Hardware Root of Trust）**：服务器主板与外设内置 Google 自研的 **Titan 芯片**，用于硬件级身份识别、固件完整性校验与安全密钥存储。
+2. **可信启动与主机认证（Verified Boot & Attestation）**：主机完整性系统逐级校验 BIOS、引导加载程序、内核与底层 OS 镜像；只有通过完整性验证的机器，才能解密并使用其**机器级 ALTS 凭据**接入生产网络。
+3. **代码溯源准入（BAB / SLSA）**：微服务在部署至 Borg 前，必须经过 **Binary Authorization for Borg (BAB)** 校验，确认二进制文件由可信构建环境从经过同行评审（Peer Review）的源码构建而成。
+4. **工作负载身份签发**：Borg 中央控制器（Borg Prime）基于已验证的机器 ALTS 安全通道，向合规微服务签发**服务级 ALTS 身份证书**，使其能够与其他服务进行双向认证 RPC 通信。
+
+---
+
+## 本部分章节导航
+
+- 👉 **[BeyondProd 云原生安全架构](/google-security/beyondprod/)**：深入拆解六大安全原则，配合 **Three.js 3D 交互演示** 直观体验 GFE、BAB、ALTS、EUC 与 gVisor 的协同防御。
+- 👉 **[核心安全技术深度剖析](/google-security/core-technologies/)**：系统讲解 ALTS（含后量子 ML-KEM）、静态信封加密层级、BAB 与 SLSA、WSR 工作负载安全环、机密计算与 BeyondCorp 零信任接入。
+
+---
+
+## 官方参考资料
+
+- [Google Infrastructure Security Design Overview](https://docs.cloud.google.com/docs/security/infrastructure/design)
+- [Google Security Overview Whitepaper](https://docs.cloud.google.com/docs/security/overview/whitepaper)
+- [BeyondProd: A new approach to cloud-native security](https://docs.cloud.google.com/docs/security/beyondprod)
+- [How Google protects its production services](https://docs.cloud.google.com/docs/security/production-services-protection)

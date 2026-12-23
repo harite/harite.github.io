@@ -1,0 +1,94 @@
+---
+title: 谷歌核心安全技术深度剖析
+description: 基于谷歌云官方文档拆解 ALTS（含后量子 ML-KEM）、静态信封加密层级（DEK/KEK）、BAB/SLSA、WSR 隔离、机密计算与 BeyondCorp
+---
+
+在理解了 [谷歌安全体系概览](/google-security/) 和 [BeyondProd 云原生架构](/google-security/beyondprod/) 之后，本篇聚焦支撑整套体系运转的**五大核心底层安全技术**，所有技术机制均对照 Google Cloud 官方安全白皮书整理。
+
+---
+
+## 1. ALTS：应用层传输安全与后量子加密
+
+**ALTS（Application Layer Transport Security）** 是 Google 自研的双向认证与传输加密系统，专门用于在数据中心内部及跨数据中心之间保护 RPC 通信（概念上类似双向 TLS / mTLS，但针对超大规模容器化微服务做了深度优化）。
+
+### 核心机制
+* **双协议结构**：由负责会话建立、身份验证与会话恢复的 **Handshake 协议**，以及负责加密传输与完整性保护的 **Record 协议** 组成。
+* **身份与服务解耦主机**：ALTS 证书绑定于「服务/工作负载身份」而非 IP 或服务器域名，微服务在 Borg 上任意复制、扩缩或迁移时无需重新配置主机证书。
+* **基于主机完整性的凭据链**：每台物理机的机器级 ALTS 凭据只有在主机完整性系统确认安全启动（Verified Boot）成功后才可解密；Borg Prime 通过机器级 ALTS 安全通道向容器签发微服务级 ALTS 身份。
+* **后量子密码学防护（Post-Quantum Cryptography）**：根据 Google Cloud 官方安全白皮书，Google 已在内部 ALTS 传输协议中部署符合 NIST 标准的 **ML-KEM（FIPS 203）** 后量子密钥封装算法，防范「先截获加密流量、未来量子计算破解（Harvest Now, Decrypt Later）」威胁。
+
+---
+
+## 2. 静态数据默认加密与四级密钥层级
+
+根据 [Default encryption at rest](https://docs.cloud.google.com/docs/security/encryption/default-encryption) 官方文档，Google 在存储层默认对所有静态数据执行加密，使用通用加密库 **Tink**（底层集成通过 FIPS 140-2 验证的 **BoringCrypto** 模块），无需用户额外配置。
+
+### 分片与分层信封加密模型
+上传到 Google 基础设施的数据会被拆分为多个子文件分片（Chunks）分布式存储与副本冗余。攻击者若想还原数据，必须同时获取**该数据对应的所有存储分片**以及**每个分片各自独立的加密密钥**：
+
+```text
+明文数据 ──(分片)──▶ Chunk 1 / Chunk 2 / ... / Chunk N
+                        │
+                        ▼  每个分片使用独立 DEK（默认 AES-256）加密，DEK 随数据就近存放
+                  Encrypted DEK
+                        │
+                        ▼  由所属服务的 KEK（Key Encryption Key）包裹加密
+               Keystore（全球多机运行，集中管理服务 KEK）
+                        │
+                        ▼  由 Keystore Master Key 包裹加密
+             Root Keystore（仅运行于各数据中心专用安全物理机）
+                        │
+                        ▼  由 Root Keystore Master Key 包裹加密
+     Root Keystore Master Key Distributor（全球专用机纯内存 P2P 分发；极端灾备存于物理保险柜硬件）
+```
+
+### 面向 Google Cloud 客户的四种密钥控制模式
+
+| 加密管理模式 | 密钥归属与控制粒度 | 典型适用场景 |
+| --- | --- | --- |
+| **Google 默认加密** | Google 生成并全自动轮换 DEK/KEK | 绝大多数常规云上业务，零运维开箱即用 |
+| **CMEK（Cloud KMS / Cloud HSM）** | 客户在 Cloud KMS 软件后端或 FIPS 硬件 HSM 中掌控 KEK 的生命周期、轮换与吊销 | 金融、政务等需要逻辑加密隔离与自主密钥审计的合规场景 |
+| **BYOK（Key Import）** | 客户在本地自建密钥材料并导入 Cloud KMS | 需要满足自生成密钥监管要求的组织 |
+| **HYOK（Cloud EKM）** | 密钥完全保存在 Google Cloud 之外的外部密钥管理系统 | 对云厂商边界有极致合规要求的高敏行业 |
+
+---
+
+## 3. 软件供应链安全：BAB 与 OpenSSF SLSA
+
+内部人威胁（Insider Risk）与软件供应链投毒是云平台最棘手的风险之一。Google 的核心防线是部署准入系统 **Binary Authorization for Borg (BAB)**：
+
+* **限制单方面越权（Unilateral Access）**：无论账号是被盗还是内部人员恶意操作，任何单名工程师都无法绕过评审直接向生产环境推送可访问用户数据的代码或作业配置。
+* **强制源码到二进制溯源**：BAB 在服务部署到 Borg 前强制检查——代码变更必须经过**第二名授权工程师的同行评审（Peer Review）**、提交至受控源码库，并由独立的可信构建基础设施产出可验证的签名制品。
+* **演进为行业标准 SLSA**：Google 将 BAB 的核心理念提炼并与 OpenSSF 联合推出了开放规范 **SLSA（Supply-chain Levels for Software Artifacts）**，并在 Google Cloud 上以托管服务 **Binary Authorization** 提供给 GKE / Cloud Run 客户使用。
+
+---
+
+## 4. 生产工作负载隔离：WSR、gVisor 与机密计算
+
+根据 [How Google protects its production services](https://docs.cloud.google.com/docs/security/production-services-protection)，Google 不仅依赖容器边界，还通过调度层与硬件层协同防范内核漏洞提权与 CPU 侧信道攻击：
+
+* **gVisor 用户态应用内核**：为容器提供独立的用户态内核，拦截绝大多数系统调用，大幅缩小宿主机 Linux 内核的直接受攻击面。
+* **工作负载安全环（WSR, Workload Security Rings）**：将工作负载按安全敏感度划分为四个等级——`foundational`（基础核心）、`sensitive`（敏感）、`hardened`（加固）与 `unhardened`（未加固），并通过调度约束将不同安全环分散到相互隔离的物理机池中，消除高敏服务与高风险代码同机混布引发的横向提权路径。
+* **特权路径防护（NoPe）与双人审批**：保护高权限访问路径，敏感运维操作强制要求业务正当性说明（Justification）及多方审批（Two-Person Rule），并向客户输出 **Access Transparency** 透明访问日志。
+* **机密计算（Confidential Computing）**：针对 Compute Engine 虚拟机与 GKE 节点，借助硬件级内存加密保护**使用中的数据（Data in Use）**，在运行时提供更强的密码学隔离。
+
+---
+
+## 5. BeyondCorp：面向用户与终端的零信任接入
+
+自 2011 年启动、2014 年正式发表论文以来，**BeyondCorp** 帮助 Google 全面淘汰了传统企业 VPN，并在 Google Cloud 中演进为商业化的零信任访问与浏览器安全能力：
+
+* **身份与设备双因子驱动**：通过抗钓鱼硬件安全密钥（如支持 FIDO U2F / WebAuthn 的 **Titan Security Key**）与终端验证（Endpoint Verification）持续采集设备合规状态。
+* **资源级上下文感知访问（Context-Aware Access）**：借助 **Identity-Aware Proxy (IAP)** 与 **IAM Conditions**，在 HTTPS / SSH / TCP 代理层逐请求评估「用户身份 + 设备状态 + 地理位置 + 网络风险」，替代粗放的网络层防火墙规则。
+* **无代理浏览器原生防护**：依托 Chrome 浏览器内嵌数据防泄漏（DLP）与恶意软件检测能力，即便是受限的 BYOD 或外包扩展团队也能在不安装厚重客户端代理的前提下安全访问企业资源。
+
+---
+
+## 官方参考资料
+
+- [Application Layer Transport Security (ALTS)](https://docs.cloud.google.com/docs/security/encryption-in-transit/application-layer-transport-security)
+- [Encryption in transit for Google Cloud](https://docs.cloud.google.com/docs/security/encryption-in-transit)
+- [Default encryption at rest](https://docs.cloud.google.com/docs/security/encryption/default-encryption)
+- [Cloud KMS encryption and key management deep dive](https://docs.cloud.google.com/docs/security/key-management-deep-dive)
+- [Binary Authorization for Borg](https://docs.cloud.google.com/docs/security/binary-authorization-for-borg)
+- [How Google protects its production services](https://docs.cloud.google.com/docs/security/production-services-protection)

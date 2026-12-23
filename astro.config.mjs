@@ -26,7 +26,15 @@ export default defineConfig({
       ],
       sidebar: [
         {
-          label: '安全架构体系',
+          label: '一、谷歌安全体系',
+          items: [
+            { label: '谷歌安全体系概览', slug: 'google-security' },
+            { label: 'BeyondProd 云原生安全架构', slug: 'google-security/beyondprod' },
+            { label: '核心安全技术剖析', slug: 'google-security/core-technologies' },
+          ],
+        },
+        {
+          label: '二、通用安全架构',
           items: [
             { label: '体系总览', slug: 'architecture' },
             { label: '零信任架构 (3D 演示)', slug: 'architecture/zero-trust' },

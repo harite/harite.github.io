@@ -1,0 +1,69 @@
+---
+title: BeyondProd 云原生安全架构
+description: 深度解析 Google BeyondProd 六大核心安全原则、GFE/ALTS/BAB/EUC/gVisor 全链路机制及 3D 动态交互演示
+---
+
+import BeyondProd3DDemo from '../../../components/demos/BeyondProd3DDemo'
+
+随着业务全面容器化与微服务化，服务实例会在不同宿主机、集群甚至跨云环境中高频扩缩与迁移。Google 在官方白皮书 [BeyondProd](https://docs.cloud.google.com/docs/security/beyondprod) 中指出：**如果防火墙无法完全保护企业办公网，它也同样无法完全保护云原生生产网络。**
+
+**BeyondProd** 是 Google 将零信任思想全面贯彻到生产微服务环境的云原生安全架构。它以「基础设施安全织网（Security Fabric）」的形式包裹并连接所有微服务——业务开发者无需重复编写复杂的认证、加密或沙箱逻辑，即可默认获得高强度保护。
+
+---
+
+## 3D 动态交互演示：BeyondProd 纵深防御全链路
+
+你可以点击下方四个典型场景按钮，并自由拖拽旋转 3D 视角，观察正常调用与三类典型攻击（边缘 DDoS、供应链投毒部署、前端容器失陷后横向移动）在 BeyondProd 架构中的实时处置过程：
+
+<BeyondProd3DDemo client:only="react" />
+
+---
+
+## BeyondProd 六大核心安全原则
+
+根据 Google Cloud 官方文档，BeyondProd 围绕以下六条核心设计原则构建：
+
+### 1. 边缘网络防护（Protection of the network at the edge）
+* 所有面向公网发布的内部服务均不直接暴露给互联网，而是统一通过 **GFE（Google Front End）** 作为智能反向代理对外提供服务。
+* GFE 负责公网 IP 托管、TLS 终结、全局负载均衡，并与多层软硬件负载均衡器协同向中央 DoS 防护服务上报 L3/L4 及 L7 应用层遥测数据，实现大规模 DDoS 流量清洗与限流。
+
+### 2. 服务间无固有相互信任（No inherent mutual trust between services）
+* 数据中心内网同样视为不可信网络。微服务之间不以 IP 地址或主机名作为信任依据，而是使用 **ALTS（Application Layer Transport Security）** 完成双向身份认证、完整性校验与传输加密。
+* 服务身份绑定在**工作负载实体**而非特定主机上，从而原生支持微服务副本扩容、负载均衡与跨机重调度。
+
+### 3. 可信机器运行已知溯源的代码（Trusted machines running code with known provenance）
+* **机器可信**：服务器依赖 **Titan 硬件安全芯片** 和主机完整性系统执行安全启动（Verified Boot）与远程证明，只有通过校验的主机才能解密机器级 ALTS 凭据并承载生产工作负载。
+* **代码可信**：部署准入检查 **Binary Authorization for Borg (BAB)** 强制验证上线二进制和配置均源自经过**双人代码评审（Code Review）**的源码仓库，并在隔离的可信构建基础设施上可验证构建（Verifiable Builds），防止未经授权代码进入生产。
+
+### 4. 一致策略控制点（Choke points for consistent policy enforcement）
+* 安全策略如果分散到成百上千个微服务自行实现，极易出现漏检或配置漂移。BeyondProd 通过统一控制点强制执行全局策略。
+* 典型案例是**终端用户上下文票据（End-User Context, EUC）**：请求在边缘经中央身份服务认证后签发 EUC 票据，随 RPC 调用链向后传递；后端数据服务在统一控制点校验 EUC，确保每一次用户数据访问都源自合法终端用户的授权请求，或附带经过审批的工程师运维正当理由（Business Justification）。
+
+### 5. 简单、自动化且标准化的变更发布（Simple, automated, and standardized change rollout）
+* 借助统一的代码构建、配置管理与渐进式灰度发布流水线，任何基础设施或安全补丁都能在低风险下快速、标准化地推向全量生产服务，显著缩短漏洞暴露窗口期。
+
+### 6. 工作负载间的强隔离（Isolation between workloads）
+* 共享同一台物理机的多租户服务采用多层沙箱与虚拟化隔离：Linux 用户隔离、语言级/内核级沙箱（如 Sandboxed API）、面向容器的用户态应用内核（**gVisor**）以及硬件级虚拟化。
+* 针对处理外部不可信输入的高风险工作负载，叠加更严格的隔离层；敏感基础设施服务（如集群编排与密钥服务）运行在专用物理机池中（配合 **Workload Security Rings**）。
+
+---
+
+## 在自己的云原生架构中落地 BeyondProd
+
+Google Cloud 官方白皮书明确给出了 BeyondProd 内部组件与 **Google Cloud / 开源云原生生态** 的对应关系，方便企业在 Kubernetes 环境中直接复用这套架构蓝图：
+
+| 安全维度 | Google 内部实现 | Google Cloud / 开源云原生对应方案 |
+| --- | --- | --- |
+| **边缘 TLS 终结与防护** | GFE（Google Front End） | Cloud Load Balancing、Cloud Armor、Envoy、Traffic Director |
+| **服务间身份与 mTLS** | ALTS + Borg Prime | Cloud Service Mesh（原 Anthos Service Mesh）、Istio mTLS |
+| **部署准入与代码溯源** | Binary Authorization for Borg (BAB) | Binary Authorization、OpenSSF **SLSA**、OPA Gatekeeper / Policy Controller |
+| **可信启动与主机完整性** | Titan 芯片 + Host Integrity | Shielded VMs、Shielded GKE Nodes |
+| **工作负载运行时隔离** | Borg 隔离 + gVisor + WSR | **gVisor** / GKE Sandbox、Confidential GKE Nodes |
+
+---
+
+## 官方参考资料
+
+- [BeyondProd | Google Cloud Security Documentation](https://docs.cloud.google.com/docs/security/beyondprod)
+- [BeyondProd whitepaper discusses cloud-native security at Google](https://cloud.google.com/blog/products/identity-security/beyondprod-whitepaper-discusses-cloud-native-security-at-google)
+- [Applying zero trust to user access and production services](https://cloud.google.com/blog/products/identity-security/applying-zero-trust-to-user-access-and-production-services)
