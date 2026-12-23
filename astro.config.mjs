@@ -28,7 +28,7 @@ export default defineConfig({
         {
           label: '一、谷歌安全体系',
           items: [
-            { label: '谷歌安全体系概览', slug: 'google-security' },
+            { label: '谷歌安全体系概览 (3D 全景)', slug: 'google-security' },
             { label: 'BeyondCorp 零信任接入 (3D)', slug: 'google-security/beyondcorp' },
             { label: 'BeyondProd 云原生架构 (3D)', slug: 'google-security/beyondprod' },
             { label: 'ALTS 与后量子传输加密 (3D)', slug: 'google-security/alts' },
