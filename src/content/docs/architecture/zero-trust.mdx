@@ -1,0 +1,42 @@
+---
+title: 零信任架构（Zero Trust Architecture）
+description: 通过 3D 动态数据流交互演示理解零信任架构的核心原则与 PDP/PEP 协作机制
+---
+
+import ZeroTrust3DDemo from '../../../components/demos/ZeroTrust3DDemo'
+
+传统的「城堡与护城河（Castle-and-Moat）」模型默认**内网可信、外网不可信**。在云原生、远程办公和 SaaS 普及的今天，物理边界已经瓦解：一旦攻击者突破边缘或窃取单一凭证，就可以借助内网隐式信任横向移动。
+
+**零信任（Zero Trust）** 的核心思想是：**永不信任，始终验证（Never Trust, Always Verify）**——取消基于网络位置的隐式信任，对每一次访问请求动态评估身份、设备状态、资源密级与实时行为风险。
+
+## 三大核心原则
+
+1. **显式验证（Verify Explicitly）**  
+   每次请求都必须综合主体身份（IdP / MFA / FIDO2）、设备合规姿态（MDM / EDR）、资产敏感等级与实时风险引擎评分进行授权决策。
+2. **最小权限访问（Use Least Privilege Access）**  
+   结合 RBAC / ABAC 与即时特权（JIT），仅签发完成当前任务所需的最小 Scope、短生命周期访问令牌，避免常驻高权限凭证。
+3. **假设已被入侵（Assume Breach）**  
+   通过微隔离缩小爆炸半径、强制服务间端到端加密（mTLS），并对全链路流量与会话异常进行持续检测与实时吊销。
+
+## 控制平面与数据平面分离（NIST SP 800-207）
+
+在零信任参考架构中，**控制平面（Control Plane）**与**数据平面（Data Plane）**严格解耦：
+
+- **策略决策点（PDP, Policy Decision Point）**：位于控制平面，汇聚 IdP 身份、MDM/EDR 终端遥测与 UEBA 风控信号，实时计算授权结论。
+- **策略执行点（PEP, Policy Enforcement Point）**：位于数据平面，在零信任网关或代理处执行 PDP 下发的放行（建立 mTLS 隧道）、挂起增强认证（Step-Up）或硬阻断策略。
+
+## 3D 动态交互演示：PDP / PEP 实时决策
+
+下面的 3D 场景运行在 **Three.js + React Three Fiber** 之上（通过 Astro `client:only="react"` 按需加载）。你可以直接拖拽旋转 3D 架构舞台，并切换下方不同安全上下文，观察：
+
+- **放行（ALLOW）**：绿色数据包穿过 PEP 零信任网关，经 mTLS 通道直达受保护资产；
+- **增强认证（STEP-UP）**：橙色数据包在 PEP 网关外围挂起环绕，等待控制平面 PDP 二次认证确认；
+- **阻断（DENY）**：红色数据包在 PEP 屏障处被直接弹回拦截，无法触及核心资产。
+
+<ZeroTrust3DDemo client:only="react" />
+
+## 工程落地常见误区
+
+- **把零信任等同于单点 SDP/VPN 采购**：网关只是 PEP 的一种形态，如果没有统一身份源（IdP）、终端合规基线和清晰的资产分级，PDP 策略引擎就无据可依。
+- **忽视东西向流量隔离**：仅在南北向入口部署零信任网关无法阻断内网横向移动，关键微服务之间需要引入 mTLS 与工作负载身份认证（如 SPIFFE / SPIRE）。
+- **静态放行、不做会话持续评估**：当终端在已建立会话期间被 EDR 标记为失陷或出现异常批量导出时，必须能通过短效凭证与持续访问评估（CAE）及时吊销访问权。

@@ -1,0 +1,29 @@
+---
+title: 3D 交互式安全演示实验室
+description: 基于 Astro Islands、React 19、React Three Fiber 与 Three.js 的安全技术 3D 交互实验集合
+---
+
+import ZeroTrust3DDemo from '../../../components/demos/ZeroTrust3DDemo'
+
+本实验室利用 **Astro 孤岛架构 + React 19 + React Three Fiber (R3F) + Three.js**，把抽象的安全架构模型转化为可拖拽、可调参、可实时观测数据流走向的 3D 交互教学场景。
+
+## 已上线 3D 实验
+
+### 1. 零信任控制平面 / 数据平面决策演示
+
+配套理论教程：[零信任架构（Zero Trust Architecture）](/architecture/zero-trust/)
+
+<ZeroTrust3DDemo client:only="react" />
+
+## 如何快速新增一个 3D 安全演示
+
+1. 在 `src/components/demos/` 下新建一个 React + R3F 组件（例如 `TlsHandshake3D.tsx`）。
+2. 在任意 `.mdx` 教学文档中直接引入并以客户端孤岛方式挂载：
+
+```jsx
+import TlsHandshake3D from '../../../components/demos/TlsHandshake3D'
+
+<TlsHandshake3D client:only="react" />
+```
+
+3. 推送到 `main` 分支，GitHub Actions 会自动构建并发布到 GitHub Pages。

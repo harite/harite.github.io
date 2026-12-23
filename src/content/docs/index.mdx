@@ -1,0 +1,35 @@
+---
+title: SecArch Lab
+description: 安全架构与安全技术知识教学及 3D 交互演示平台
+template: splash
+hero:
+  tagline: 结合结构化安全架构文档与 Three.js 3D 动态交互实验，直观拆解零信任、身份协议、云原生防御与攻防边界。
+  actions:
+    - text: 开始学习：零信任 3D 演示
+      link: /architecture/zero-trust/
+      icon: right-arrow
+      variant: primary
+    - text: 浏览 3D 演示实验室
+      link: /demos/
+      icon: laptop
+      variant: secondary
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components'
+
+## 站点能力与技术架构
+
+<CardGrid stagger>
+  <Card title="体系化安全架构知识" icon="open-book">
+    覆盖零信任架构、身份与访问管理（IAM / OIDC / mTLS）、Web 安全边界与云原生密钥体系，坚持原理与工程落地并重。
+  </Card>
+  <Card title="Three.js 3D 动态演示" icon="rocket">
+    基于 React Three Fiber 与 Three.js 构建可 360° 交互的 3D 拓扑与数据包流演示，让抽象的控制平面与数据平面直观可见。
+  </Card>
+  <Card title="孤岛架构按需加载" icon="setting">
+    使用 Astro + Starlight 静态构建，纯文档页面零多余 JS，3D 交互场景以孤岛组件按需水合，兼顾极速阅读与丰富互动。
+  </Card>
+  <Card title="GitHub Actions 自动发布" icon="github">
+    推送至 `main` 分支即可自动执行 pnpm 安装、Astro / Rolldown 构建并部署到 GitHub Pages（`pages.harite.org`）。
+  </Card>
+</CardGrid>
