@@ -1,0 +1,73 @@
+---
+title: BeyondCorp 零信任接入架构
+description: 基于 Google BeyondCorp 论文与 Chrome Enterprise Premium / IAP 官方文档，深入解析无 VPN 零信任接入原理、Trust Inferer、Access Proxy 与 3D 交互演示
+---
+
+import BeyondCorp3DDemo from '../../../components/demos/BeyondCorp3DDemo'
+
+**BeyondCorp** 是 Google 自 2011 年启动、2014 年正式向业界公开的零信任企业接入架构。它的诞生源于一次根本性的安全反思：随着移动办公、云计算和高级钓鱼攻击的普及，传统依赖「企业内网防火墙 + 远程拨号 VPN」的边界模型已无法阻止凭证泄露后的内网横向移动。
+
+Google 通过 BeyondCorp 彻底取消了「特权企业内网」的概念——无论是身处公司办公 Wi-Fi、家庭宽带还是机场咖啡厅，所有员工接入网络一律被视为**非特权不可信网络**，访问权限完全由**用户身份、设备信任状态与实时请求上下文**决定。
+
+---
+
+## 3D 动态交互演示：BeyondCorp 零信任接入全链路
+
+在下方 3D 场景中，尝试把「接入网络位置」在**咖啡厅公网**与**公司办公 Wi-Fi**之间切换，验证 BeyondCorp 的核心铁律：网络位置不会赋予任何隐式信任；即使在公司内网输入正确密码，缺少受管设备证书依然会在 Access Proxy / IAP 被直接拦截：
+
+<BeyondCorp3DDemo client:only="react" />
+
+---
+
+## BeyondCorp 三大核心原则
+
+根据 [Google Cloud BeyondCorp 官方文档](https://cloud.google.com/beyondcorp)，整套架构遵循三条不可妥协的铁律：
+
+1. **网络位置不决定访问权限**：连接至公司办公网或 VPN 不能自动获得访问企业内部服务的资格。
+2. **基于用户与设备的上下文动态授权**：每一次请求都必须综合评估用户身份、所属安全组、设备资产归属、加密与补丁状态、地理位置与行为风险。
+3. **所有服务访问必须经过认证、授权与加密**：无论访问 Web 应用还是内部虚拟机 SSH/RDP，均须在全局访问代理层完成端到端加密与逐请求鉴权。
+
+---
+
+## 核心架构组件拆解（经典论文 → Google Cloud 商业化演进）
+
+Google 内部 BeyondCorp 体系的核心控制与执行组件，现已全面产品化为 Google Cloud 中的 **Chrome Enterprise Premium**（原 BeyondCorp Enterprise）与 **Identity-Aware Proxy (IAP)**：
+
+| 逻辑职责 | Google 内部 BeyondCorp 架构 | Google Cloud 对应组件 | 关键技术作用 |
+| --- | --- | --- | --- |
+| **终端资产采集** | Device Inventory Service | **Endpoint Verification** / 第三方 MDM（如 Intune） | 持续同步设备序列号、是否公司配发、磁盘加密、锁屏密码与 OS 补丁版本 |
+| **身份与抗钓鱼认证** | Single Sign-On (SSO) + U2F | **Cloud Identity** + **Titan Security Key (FIDO2)** | 消除弱口令与钓鱼攻击，确保主体身份不可伪造 |
+| **动态信任推理** | **Trust Inferer（信任推理引擎）** | **Access Context Manager**（Access Levels + CEL 规则） | 将设备遥测、IP/地域与风控信号综合计算为可编程的访问级别 |
+| **策略裁决引擎** | **Access Control Engine** | **IAM + IAM Conditions** | 按单个资源、时间窗口、目标端口与访问级别执行细粒度授权 |
+| **全局访问代理** | **Access Proxy** | **Identity-Aware Proxy (IAP)** & **Secure Gateway** | 面向公网替代 VPN，保护 HTTPS 应用、无公网 IP 的 VM（IAP TCP 隧道）及 SaaS 应用 |
+| **浏览器原生数据防泄漏** | 受管 Chrome 策略 | **Chrome Enterprise Premium DLP / Protected Profiles** | 面向 BYOD 与外包扩展团队，无需安装厚重客户端代理即可拦截下载与剪贴板外泄 |
+
+---
+
+## 典型工程落地模式：IAP + Access Context Manager + CEL
+
+在 Google Cloud 中，BeyondCorp 策略通过 **Access Context Manager** 定义**访问级别（Access Levels）**，并借助 **CEL（Common Expression Language）** 表达式与 **IAM Conditions** 绑定到具体应用或虚拟机：
+
+```js title="Access Context Manager (CEL)"
+// 示例 1：要求公司配发且经 Intune 合规认证的受管设备
+device.vendors["Intune"].is_managed_device == true &&
+device.vendors["Intune"].data["complianceState"] == "compliant"
+
+// 示例 2：IAP TCP 转发仅放行至无公网 IP 虚拟机的 SSH (22) 端口
+destination.port == 22 &&
+"accessPolicies/123456/accessLevels/corpManagedDevice" in request.auth.access_levels
+```
+
+### BeyondCorp 如何保护三类核心资源？
+* **云上与本地 Web 应用**：通过 **IAP**（本地数据中心可通过 IAP Connector 接入）为每个应用建立独立的身份感知代理层，只有持有 `roles/iap.httpsResourceAccessor` 且满足 Access Level 的请求才能穿透。
+* **无公网 IP 虚拟机（SSH / RDP）**：通过 **IAP TCP Forwarding**（`roles/iap.tunnelResourceAccessor`）在 HTTPS 加密隧道内封装 SSH/RDP 流量，虚拟机无需暴露公网 IP 或开放 22/3389 端口。
+* **第三方 SaaS 应用**：通过 **Chrome Enterprise Premium Secure Gateway** 充当零信任正向代理，经区域专属出口 IP（Egress Hub）转发至 SaaS，配合 SaaS 端 IP 白名单杜绝绕过代理的直接访问。
+
+---
+
+## 官方参考资料
+
+- [BeyondCorp Zero Trust Enterprise Security | Google Cloud](https://cloud.google.com/beyondcorp)
+- [Chrome Enterprise Premium access protection overview](https://docs.cloud.google.com/chrome-enterprise-premium/docs/access-protection)
+- [Securing virtual machines with IAP TCP forwarding](https://docs.cloud.google.com/chrome-enterprise-premium/docs/securing-virtual-machines)
+- [Secure access to SaaS applications with Chrome Enterprise Premium](https://docs.cloud.google.com/chrome-enterprise-premium/docs/security-gateway-saas-apps)

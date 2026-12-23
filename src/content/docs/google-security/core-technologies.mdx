@@ -1,9 +1,11 @@
 ---
 title: 谷歌核心安全技术深度剖析
-description: 基于谷歌云官方文档拆解 ALTS（含后量子 ML-KEM）、静态信封加密层级（DEK/KEK）、BAB/SLSA、WSR 隔离、机密计算与 BeyondCorp
+description: 基于谷歌云官方文档拆解 ALTS（含后量子 ML-KEM）、静态信封加密层级（DEK/KEK + 3D 演示）、BAB/SLSA、WSR 隔离与机密计算
 ---
 
-在理解了 [谷歌安全体系概览](/google-security/) 和 [BeyondProd 云原生架构](/google-security/beyondprod/) 之后，本篇聚焦支撑整套体系运转的**五大核心底层安全技术**，所有技术机制均对照 Google Cloud 官方安全白皮书整理。
+import EnvelopeEncryption3DDemo from '../../../components/demos/EnvelopeEncryption3DDemo'
+
+在理解了 [谷歌安全体系概览](/google-security/)、[BeyondCorp 零信任接入](/google-security/beyondcorp/) 和 [BeyondProd 云原生架构](/google-security/beyondprod/) 之后，本篇聚焦支撑整套体系运转的**底层核心安全技术**，并配套**静态数据四级信封加密 3D 交互演示**。
 
 ---
 
@@ -19,9 +21,15 @@ description: 基于谷歌云官方文档拆解 ALTS（含后量子 ML-KEM）、�
 
 ---
 
-## 2. 静态数据默认加密与四级密钥层级
+## 2. 静态数据默认加密与四级密钥层级（含 3D 演示）
 
 根据 [Default encryption at rest](https://docs.cloud.google.com/docs/security/encryption/default-encryption) 官方文档，Google 在存储层默认对所有静态数据执行加密，使用通用加密库 **Tink**（底层集成通过 FIPS 140-2 验证的 **BoringCrypto** 模块），无需用户额外配置。
+
+### 3D 动态交互演示：四级密钥层级与 CMEK 吊销
+
+点击切换「写入分片加密」「授权解封读取」「CMEK 一键密钥吊销」与「单块物理硬盘失窃」四种场景，直观理解为什么偷走硬盘或吊销 KEK 都能保障数据绝对安全：
+
+<EnvelopeEncryption3DDemo client:only="react" />
 
 ### 分片与分层信封加密模型
 上传到 Google 基础设施的数据会被拆分为多个子文件分片（Chunks）分布式存储与副本冗余。攻击者若想还原数据，必须同时获取**该数据对应的所有存储分片**以及**每个分片各自独立的加密密钥**：

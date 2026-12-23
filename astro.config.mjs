@@ -29,8 +29,9 @@ export default defineConfig({
           label: '一、谷歌安全体系',
           items: [
             { label: '谷歌安全体系概览', slug: 'google-security' },
-            { label: 'BeyondProd 云原生安全架构', slug: 'google-security/beyondprod' },
-            { label: '核心安全技术剖析', slug: 'google-security/core-technologies' },
+            { label: 'BeyondCorp 零信任接入 (3D)', slug: 'google-security/beyondcorp' },
+            { label: 'BeyondProd 云原生架构 (3D)', slug: 'google-security/beyondprod' },
+            { label: '核心安全技术与加密层级 (3D)', slug: 'google-security/core-technologies' },
           ],
         },
         {
