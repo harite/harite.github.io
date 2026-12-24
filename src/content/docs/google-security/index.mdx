@@ -6,11 +6,11 @@ description: 基于 Google Cloud 官方安全设计白皮书，全景解析谷�
 import { Card, CardGrid } from '@astrojs/starlight/components'
 import GoogleSecurityPanorama3DDemo from '../../../components/demos/GoogleSecurityPanorama3DDemo'
 
-Google 在全球范围内运行着搜索、Gmail、YouTube、Google Workspace 以及 Google Cloud 等超大规模多租户服务。根据 Google Cloud 官方白皮书 [Google Infrastructure Security Design Overview](https://docs.cloud.google.com/docs/security/infrastructure/design)，Google 并非在系统建成后再「外挂」防火墙，而是将安全性以**默认安全（Secure by Design）**和**纵深防御（Defense in Depth）**的方式内嵌到从自研芯片到安全运营的每一层基础设施中。
+Google 在全球范围内运行着搜索、Gmail、YouTube、Google Workspace 以及 Google Cloud 等超大规模多租户服务。根据 Google Cloud 官方白皮书 [Google Infrastructure Security Design Overview](https://docs.cloud.google.com/docs/security/infrastructure/design)，Google 并非在系统建成后再「外挂」防火墙，而是将安全性以 **默认安全（Secure by Design）** 和 **纵深防御（Defense in Depth）** 的方式内嵌到从自研芯片到安全运营的每一层基础设施中。
 
-## 3D 全景示意动画：一图看懂谷歌五层安全体系
+## 3D 攻防推演动画：一镜看懂谷歌安全体系全貌
 
-下方的 3D 五层安全塔串联了谷歌安全体系的全部核心技术（自底向上的**蓝色硬件信任链**与自顶向下的**绿色请求纵深校验流**）。点击 3D 层级标签可查看详情并一键跳转至对应专题，也可点击「展开分层视图」透视每一层内部结构：
+下方的 3D 实景推演动画用具体业务实体（**普通员工、外部黑客、开发者、边缘网关、透视物理服务器机柜与容器、磁盘阵列与密钥金库、AI 智能体**），分 **6 幕** 自动巡航演示一次完整业务请求与多种真实攻击在谷歌基础设施中的遭遇。你可以直接观看自动播放，或点击顶部剧幕切换镜头：
 
 <GoogleSecurityPanorama3DDemo client:only="react" />
 
