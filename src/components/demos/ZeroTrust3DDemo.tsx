@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, Float, Html, Line, OrbitControls, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
+import DemoViewport from './DemoViewport'
 
 type IdentityLevel = 'anonymous' | 'employee_mfa' | 'admin_fido2'
 type DevicePosture = 'managed_compliant' | 'byod_unmanaged' | 'compromised'
@@ -684,7 +685,7 @@ export default function ZeroTrust3DDemo() {
       </div>
 
       {/* 3D Canvas Stage */}
-      <div className="relative h-[380px] w-full bg-[#09111f] sm:h-[420px]">
+            <DemoViewport className="h-[380px] bg-[#09111f] sm:h-[420px]" fullscreenTitle="零信任架构策略引擎 3D">
         <Canvas
           key={cameraKey}
           dpr={[1, 2]}
@@ -709,7 +710,7 @@ export default function ZeroTrust3DDemo() {
         <div className="pointer-events-none absolute right-3 bottom-3 rounded-md bg-slate-950/75 px-2.5 py-1 text-[11px] text-slate-300 backdrop-blur-xs">
           Three.js + React Three Fiber · 拖拽旋转 / 滚轮缩放
         </div>
-      </div>
+      </DemoViewport>
 
       {/* Controls & Evaluation Breakdown */}
       <div className="space-y-4 p-4 sm:p-5">

@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, Float, Html, Line, OrbitControls, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
+import DemoViewport from './DemoViewport'
 
 type AltsScenario = 'pqc_handshake' | 'session_resume' | 'boot_fail' | 'quantum_harvest'
 
@@ -578,7 +579,7 @@ export default function AltsHandshake3DDemo() {
         </div>
       </div>
 
-      <div className="relative h-[390px] w-full bg-[#08101e] sm:h-[430px]">
+            <DemoViewport className="h-[390px] bg-[#08101e] sm:h-[430px]" fullscreenTitle="ALTS 双向认证与后量子加密 3D">
         <Canvas
           key={cameraKey}
           dpr={[1, 2]}
@@ -597,7 +598,7 @@ export default function AltsHandshake3DDemo() {
         <div className="pointer-events-none absolute right-3 bottom-3 rounded-md bg-slate-950/80 px-2.5 py-1 text-[11px] text-slate-300 backdrop-blur-xs">
           ALTS + ML-KEM 3D · 拖拽旋转 / 滚轮缩放
         </div>
-      </div>
+      </DemoViewport>
 
       <div className="space-y-4 p-4 sm:p-5">
         <div className={`space-y-1.5 rounded-lg border px-3.5 py-3 text-xs leading-relaxed ${bannerCls}`}>

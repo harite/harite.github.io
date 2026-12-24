@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, Float, Html, Line, OrbitControls, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
+import DemoViewport from './DemoViewport'
 
 type SegMode = 'flat_network' | 'ebpf_l3l4' | 'mesh_l7' | 'shadow_dryrun'
 
@@ -585,7 +586,7 @@ export default function Microsegmentation3DDemo() {
         </div>
       </div>
 
-      <div className="relative h-[400px] w-full bg-[#08101e] sm:h-[440px]">
+            <DemoViewport className="h-[400px] bg-[#08101e] sm:h-[440px]" fullscreenTitle="东西向微隔离架构对比 3D">
         <Canvas
           key={cameraKey}
           dpr={[1, 2]}
@@ -604,7 +605,7 @@ export default function Microsegmentation3DDemo() {
         <div className="pointer-events-none absolute right-3 bottom-3 rounded-md bg-slate-950/80 px-2.5 py-1 text-[11px] text-slate-300 backdrop-blur-xs">
           East-West Microsegmentation 3D · 拖拽旋转 / 滚轮缩放
         </div>
-      </div>
+      </DemoViewport>
 
       <div className="space-y-4 p-4 sm:p-5">
         <div className={`space-y-1.5 rounded-lg border px-3.5 py-3 text-xs leading-relaxed ${bannerCls}`}>

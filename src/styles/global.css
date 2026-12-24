@@ -75,3 +75,20 @@
 .kb-domain-grid .kb-quick-link:hover {
   text-decoration: underline;
 }
+
+/* 3D Demo Fullscreen Cinema Mode: hide Starlight chrome without remounting WebGL Canvas */
+html.demo-fullscreen-active header.header,
+html.demo-fullscreen-active nav.sidebar,
+html.demo-fullscreen-active aside.right-sidebar-container,
+html.demo-fullscreen-active starlight-toc {
+  display: none !important;
+}
+
+html.demo-fullscreen-active .page,
+html.demo-fullscreen-active .main-frame,
+html.demo-fullscreen-active .main-pane,
+html.demo-fullscreen-active .content-panel {
+  z-index: auto !important;
+  isolation: auto !important;
+}
+

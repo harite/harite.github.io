@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, Float, Html, Line, OrbitControls, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
+import DemoViewport from './DemoViewport'
 
 type NetworkOrigin = 'coffee_shop' | 'home_isp' | 'corp_wifi'
 type UserAuth = 'stolen_pwd_only' | 'sso_totp' | 'sso_titan_fido2'
@@ -575,7 +576,7 @@ export default function BeyondCorp3DDemo() {
         </div>
       </div>
 
-      <div className="relative h-[380px] w-full bg-[#08101e] sm:h-[420px]">
+            <DemoViewport className="h-[380px] bg-[#08101e] sm:h-[420px]" fullscreenTitle="BeyondCorp 无 VPN 零信任接入 3D">
         <Canvas
           key={cameraKey}
           dpr={[1, 2]}
@@ -600,7 +601,7 @@ export default function BeyondCorp3DDemo() {
         <div className="pointer-events-none absolute right-3 bottom-3 rounded-md bg-slate-950/80 px-2.5 py-1 text-[11px] text-slate-300 backdrop-blur-xs">
           BeyondCorp 3D Stage · 拖拽旋转 / 滚轮缩放
         </div>
-      </div>
+      </DemoViewport>
 
       <div className="space-y-4 p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">

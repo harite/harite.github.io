@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, Float, Html, Line, OrbitControls, RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
+import DemoViewport from './DemoViewport'
 
 type ScenarioId = 'normal' | 'edge_ddos' | 'supply_chain' | 'lateral_move'
 
@@ -753,7 +754,7 @@ export default function BeyondProd3DDemo() {
       </div>
 
       {/* 3D Canvas Stage */}
-      <div className="relative h-[390px] w-full bg-[#08101e] sm:h-[430px]">
+            <DemoViewport className="h-[390px] bg-[#08101e] sm:h-[430px]" fullscreenTitle="BeyondProd 云原生纵深防御 3D">
         <Canvas
           key={cameraKey}
           dpr={[1, 2]}
@@ -772,7 +773,7 @@ export default function BeyondProd3DDemo() {
         <div className="pointer-events-none absolute right-3 bottom-3 rounded-md bg-slate-950/80 px-2.5 py-1 text-[11px] text-slate-300 backdrop-blur-xs">
           BeyondProd 3D Stage · 拖拽旋转 / 滚轮缩放
         </div>
-      </div>
+      </DemoViewport>
 
       {/* Verdict & Principle Breakdown */}
       <div className="space-y-4 p-4 sm:p-5">
